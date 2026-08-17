@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="static/style.css">
+    <title>PDF в Картинки</title>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Конвертер PDF</h1>
+            <p class="subtitle">Превращает документы в фотографии</p>
+        </header>
+
+        <!-- Карта настроек пути -->
+       <div class="card">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label>📁 Папка для сохранения картинок:</label>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Красивое отображение текущего пути -->
+                    <div id="currentPathDisplay" style="font-family: monospace; background: #f1f5f9; padding: 12px; border-radius: 10px; font-size: 14px; border: 1px solid var(--border); word-break: break-all;">
+                        {{ default_path }}
+                    </div>
+                    <!-- Кнопка, которая вызывает проводник Windows -->
+                    <button type="button" class="btn btn-secondary" onclick="openFolderChooser()" style="width: 100%; justify-content: center; gap: 8px;">
+                        🔍 Выбрать другую папку в проводнике
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Карта конвертера -->
+        <div class="card">
+            <form id="convertForm" action="/convert" method="post" enctype="multipart/form-data" onsubmit="showLoading()">
+                <div class="form-group">
+                    <label>📄 Выберите файлы для обработки:</label>
+                    <div class="dropzone" onclick="document.getElementById('files').click()">
+                        <span class="dropzone-text">Нажмите сюда, чтобы выбрать файлы PDF</span>
+                        <div id="fileCounter" class="file-counter">Выбрано файлов: 0</div>
+                        <input type="file" id="files" name="files" accept=".pdf" multiple required onchange="updateFileCounter(this)">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">🚀 Начать превращение в картинки</button>
+            </form>
+
+            <div id="loader" class="loader">⚙️ Пожалуйста, подождите, идет конвертация...</div>
+        </div>
+
+        <!-- Вывод результатов работы бэкенда -->
+        {% if results %}
+        <div class="card" style="border-color: #cbd5e1;">
+            <h3 class="results-title">🎉 Результат обработки:</h3>
+            <div class="results-list">
+                {% for res in results %}
+                    <div class="result-item">
+                        {% if res.success %}
+                            <span class="status-badge status-success">Готово</span>
+                            <div class="file-name">{{ res.name }}</div>
+                            <div class="dir-path">Папка: {{ res.dir }}</div>
+                        {% else %}
+                            <span class="status-badge status-error">Ошибка</span>
+                            <div class="file-name">{{ res.name }}</div>
+                            <div class="dir-path" style="color: var(--error);">{{ res.status }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Обновление счетчика файлов при выборе
+        function updateFileCounter(input) {
+            const counter = document.getElementById('fileCounter');
+            if (input.files.length > 0) {
+                counter.innerText = `Выбрано файлов: ${input.files.length}`;
+                counter.style.display = 'block';
+            } else {
+                counter.style.display = 'none';
+            }
+        }
+
+        // Показ лоадера при отправке формы, чтобы бабушка видела, что процесс идет
+        function showLoading() {
+            document.getElementById('loader').style.display = 'block';
+        }
+        
+        function openFolderChooser() {
+            if (window.pywebview && window.pywebview.api) {
+                window.pywebview.api.select_folder().then(function(response) {
+                    if (response) {
+                        document.getElementById('currentPathDisplay').innerText = response;
+                        alert("Папка успешно изменена и запомнена!");
+                        }
+                    });
+            } else {
+                console.error("API pywebview не найдено. Убедитесь, что приложение запущено внутри окна программы.");
+            }
+        }
+    </script>
+</body>
+</html>
